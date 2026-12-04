@@ -16,6 +16,8 @@
   :root{
     --bw: min(92vw, 68vh, 760px);
     --banner: 0px;
+    --sys-top: 0px;
+    --sys-bottom: 0px;
     --ink:#2A2440;
     --text2:#8A88A3;
     --line:#E7E2F2;
@@ -60,8 +62,8 @@
   .screen{
     position:absolute; inset:0; z-index:1;
     display:none; flex-direction:column;
-    padding-top: calc(env(safe-area-inset-top) + 20px + var(--banner));
-    padding-bottom: calc(env(safe-area-inset-bottom) + 14px + var(--banner));
+    padding-top: calc(max(env(safe-area-inset-top, 0px), var(--sys-top, 0px)) + 8px + var(--banner));
+    padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--sys-bottom, 0px)) + 8px + var(--banner));
     padding-left: calc(env(safe-area-inset-left) + 18px);
     padding-right: calc(env(safe-area-inset-right) + 18px);
     overflow-y:auto; -webkit-overflow-scrolling:touch;
