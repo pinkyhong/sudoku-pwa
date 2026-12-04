@@ -470,6 +470,26 @@
     .btn-primary{ padding:14px; font-size:17px; border-radius:16px; }
     .btn-ghost{ padding:11px; font-size:14px; border-radius:14px; }
   }
+
+  /* ===== 排行榜 ===== */
+  #lbModal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(30,20,60,.45);padding:16px;}
+  #lbModal.on{display:flex;}
+  .lb-card{width:min(92vw,420px);max-height:82vh;overflow:auto;background:#fff;border-radius:24px;padding:20px 18px;box-shadow:0 24px 60px rgba(90,70,140,.28);}
+  .lb-title{font-size:20px;font-weight:800;color:#2A2440;text-align:center;margin:0 0 12px;}
+  .lb-nickrow{display:flex;gap:8px;margin-bottom:10px;}
+  .lb-nickrow input{flex:1;border:1px solid #E7E2F2;border-radius:12px;padding:9px 12px;font-size:14px;font-family:inherit;color:#2A2440;}
+  .lb-nickrow button{border:none;border-radius:12px;padding:0 14px;background:#EFEAF9;color:#6E4FD0;font-weight:800;font-family:inherit;font-size:13px;}
+  .lb-tabs{display:flex;gap:6px;background:#F2EFF8;border-radius:12px;padding:4px;margin-bottom:10px;}
+  .lb-tabs button{flex:1;border:none;background:transparent;border-radius:9px;padding:8px 0;font-weight:700;font-size:13px;color:#8B87A0;font-family:inherit;}
+  .lb-tabs button.on{background:#fff;color:#2A2440;box-shadow:0 4px 12px rgba(90,70,140,.14);}
+  .lb-row{display:flex;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px dashed #EFEAF7;font-size:14px;}
+  .lb-rank{width:26px;font-weight:800;color:#9B5DE5;text-align:center;}
+  .lb-name{flex:1;font-weight:700;color:#2A2440;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .lb-tag{font-size:11px;color:#8B87A0;background:#F5F2FC;border-radius:8px;padding:2px 7px;}
+  .lb-time{font-weight:800;color:#E0568A;min-width:52px;text-align:right;}
+  .lb-empty{text-align:center;color:#9A96B0;font-size:13px;padding:22px 0;}
+  .lb-foot{display:flex;gap:10px;margin-top:14px;}
+  .lb-foot button{flex:1;border:none;border-radius:14px;padding:12px;font-weight:800;font-family:inherit;font-size:15px;}
 </style>
 </head>
 <body>
@@ -575,6 +595,7 @@
 
       <div class="home-actions">
         <button class="btn btn-primary" id="btnStart">开始练习</button>
+        <button class="btn btn-ghost" id="btnRank">🏆 排行榜</button>
         <button class="btn btn-ghost" id="btnTutorial">📖 新手教学</button>
       </div>
     </div>
@@ -1522,6 +1543,7 @@ function win(){
     homeBtn.textContent = '返回首页';
   }
 
+  try{ if(typeof window.lbSubmit==='function') window.lbSubmit(); }catch(e){}
   showScreen('win');
   launchConfetti();
 }
@@ -1856,5 +1878,72 @@ if('serviceWorker' in navigator){ window.addEventListener('load',function(){ nav
   }catch(e){}
 })();
 </script>
+
+<div id="lbModal">
+  <div class="lb-card">
+    <p class="lb-title">🏆 排行榜</p>
+    <div class="lb-nickrow">
+      <input id="lbNick" maxlength="12" placeholder="你的昵称（用于上榜）" />
+      <button id="lbSaveNick">保存</button>
+    </div>
+    <div class="lb-tabs" id="lbTabs">
+      <button data-n="4">4×4</button><button data-n="6">6×6</button><button data-n="9">9×9</button>
+    </div>
+    <div id="lbList"></div>
+    <div class="lb-foot">
+      <button id="lbClear" style="background:#F2EFF8;color:#8B87A0">清空本级</button>
+      <button id="lbClose" style="background:#6E4FD0;color:#fff">关闭</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  const LB_KEY='sudoku_lb_v1', NICK_KEY='sudoku_nick';
+  let lbCur=4;
+  function load(){ try{ return JSON.parse(localStorage.getItem(LB_KEY)||'[]'); }catch(e){ return []; } }
+  function save(a){ try{ localStorage.setItem(LB_KEY, JSON.stringify(a)); }catch(e){} }
+  function nick(){ try{ return localStorage.getItem(NICK_KEY)||''; }catch(e){ return ''; } }
+  function pad2(n){ return (n<10?'0':'')+n; }
+  function fmt(s){ s=s|0; return pad2((s/60)|0)+':'+pad2(s%60); }
+  function modeTag(m){ return m==='free'?'自由':(m==='challenge'?'分阶':(m==='growth'?'阶梯':'练习')); }
+  function esc(x){ return String(x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  window.lbSubmit=function(){
+    try{
+      const t=state.elapsed|0;
+      if(!t || t<=0) return;
+      const nm=nick()||'匿名玩家';
+      const rec={ name:nm, time:t, n:state.n, mode:state.playMode, ts:Date.now() };
+      const a=load();
+      const other=a.filter(function(x){return x.n!==rec.n;});
+      const same=a.filter(function(x){return x.n===rec.n;});
+      const i=same.findIndex(function(x){return x.name===nm;});
+      if(i>=0){ if(rec.time<same[i].time) same[i]=rec; }
+      else { same.push(rec); }
+      same.sort(function(x,y){return x.time-y.time;});
+      save(other.concat(same.slice(0,100)));
+    }catch(e){}
+  };
+  function render(){
+    const list=document.getElementById('lbList'); if(!list) return;
+    const a=load().filter(function(x){return x.n===lbCur;}).sort(function(x,y){return x.time-y.time;}).slice(0,10);
+    if(!a.length){ list.innerHTML='<div class="lb-empty">还没有记录，快去挑战刷新纪录！</div>'; return; }
+    list.innerHTML=a.map(function(x,i){
+      return '<div class="lb-row"><div class="lb-rank">'+(i+1)+'</div><div class="lb-name">'+esc(x.name)+'</div><div class="lb-tag">'+modeTag(x.mode)+'</div><div class="lb-time">'+fmt(x.time)+'</div></div>';
+    }).join('');
+  }
+  window.lbOpen=function(){ const m=document.getElementById('lbModal'); const nk=document.getElementById('lbNick'); if(nk) nk.value=nick(); if(m) m.classList.add('on'); render(); };
+  function bind(){
+    const bb=document.getElementById('btnRank'); if(bb) bb.addEventListener('click', function(){ try{ if(typeof ensureAudio==='function') ensureAudio(); }catch(e){} lbOpen(); });
+    const close=document.getElementById('lbClose'); if(close) close.addEventListener('click', function(){ document.getElementById('lbModal').classList.remove('on'); });
+    const modal=document.getElementById('lbModal'); if(modal) modal.addEventListener('click', function(e){ if(e.target===modal) modal.classList.remove('on'); });
+    const sn=document.getElementById('lbSaveNick'); if(sn) sn.addEventListener('click', function(){ const v=(document.getElementById('lbNick').value||'').trim().slice(0,12); try{ localStorage.setItem(NICK_KEY,v);}catch(e){} render(); });
+    const tabs=document.getElementById('lbTabs'); if(tabs) tabs.addEventListener('click', function(e){ const b=e.target.closest('button'); if(!b)return; lbCur=+b.getAttribute('data-n'); Array.prototype.forEach.call(tabs.querySelectorAll('button'),function(x){x.classList.toggle('on', x===b);}); render(); });
+    const clr=document.getElementById('lbClear'); if(clr) clr.addEventListener('click', function(){ save(load().filter(function(x){return x.n!==lbCur;})); render(); });
+    if(tabs) Array.prototype.forEach.call(tabs.querySelectorAll('button'), function(x){ x.classList.toggle('on', +x.getAttribute('data-n')===lbCur); });
+  }
+  window.addEventListener('load', bind);
+})();
+</script>
+
 </body>
 </html>
