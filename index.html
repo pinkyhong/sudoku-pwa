@@ -70,7 +70,7 @@
   @keyframes screenIn{ from{opacity:0; transform:translateY(14px) scale(.985)} to{opacity:1; transform:none} }
 
   /* ============ HOME ============ */
-  #screen-home{ align-items:center; justify-content:center; }
+  #screen-home{ align-items:center; justify-content:center; overflow:hidden; }
   .home-wrap{ width:min(94vw,460px); display:flex; flex-direction:column; gap:18px; }
   .hero{ text-align:center; padding-top:6px; }
   .hero .logo{ display:flex; justify-content:center; margin-bottom:10px; }
@@ -443,6 +443,31 @@
     .hero .logo{ display:none; }
     .hero h1{ font-size:clamp(24px, 5vw, 34px); }
     .hero p{ margin-top:2px; font-size:12px; }
+  }
+
+  /* ===== 手机竖屏：压缩首页，确保一屏放得下、不滚动 ===== */
+  @media (orientation: portrait) and (max-width: 700px){
+    .home-wrap{ gap:12px; }
+    .hero{ padding-top:0; }
+    .hero .logo{ margin-bottom:6px; }
+    .hero .logo svg{ width:66px; height:66px; }
+    .hero h1{ font-size:clamp(26px, 8vw, 34px); }
+    .hero p{ margin-top:3px; font-size:12px; }
+    .card{ padding:13px; border-radius:20px; }
+    .label{ margin-top:12px !important; margin-bottom:6px; font-size:12px; }
+    .segmented{ padding:4px; }
+    .seg{ padding:9px 4px; font-size:14px; }
+    .mode-card{ padding:9px 4px 8px; gap:5px; font-size:12px; }
+    .mode-card .mi svg{ width:34px; height:34px; }
+    .size-card{ padding:10px 6px 9px; border-radius:15px; }
+    .size-card .nm{ font-size:18px; }
+    .size-card .ds{ font-size:10px; }
+    .best-row{ margin-top:10px !important; font-size:12px; }
+    .best-row svg{ width:16px; height:16px; }
+    .cfg-note{ margin-top:10px; padding:10px 12px; font-size:12px; }
+    .home-actions{ gap:9px; }
+    .btn-primary{ padding:14px; font-size:17px; border-radius:16px; }
+    .btn-ghost{ padding:11px; font-size:14px; border-radius:14px; }
   }
 </style>
 </head>
@@ -1789,6 +1814,36 @@ init();
 </script>
 <script>
 if('serviceWorker' in navigator){ window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
+</script>
+
+<script>
+(function(){
+  function fitHome(){
+    var home=document.getElementById('screen-home'); if(!home) return;
+    var wrap=home.querySelector('.home-wrap'); if(!wrap) return;
+    wrap.style.transform='none';
+    var cs=getComputedStyle(home);
+    var avail=home.clientHeight - (parseFloat(cs.paddingTop)||0) - (parseFloat(cs.paddingBottom)||0);
+    var h=wrap.getBoundingClientRect().height;
+    var s = (h>0 && avail>0) ? Math.min(1, avail/h) : 1;
+    wrap.style.transformOrigin='center center';
+    wrap.style.transform = (s<0.997) ? 'scale('+s.toFixed(4)+')' : 'none';
+  }
+  window.__fitHome=fitHome;
+  window.addEventListener('resize', function(){ fitHome(); });
+  window.addEventListener('orientationchange', function(){ setTimeout(fitHome, 120); });
+  document.addEventListener('DOMContentLoaded', fitHome);
+  window.addEventListener('load', function(){ fitHome(); setTimeout(fitHome, 150); });
+  try{
+    var home=document.getElementById('screen-home');
+    if(home){
+      var mo=new MutationObserver(function(){ if(home.classList.contains('active')){ fitHome(); setTimeout(fitHome,80); } });
+      mo.observe(home, {attributes:true, attributeFilter:['class']});
+      var ro=new ResizeObserver(function(){ if(home.classList.contains('active')) fitHome(); });
+      var wrap=home.querySelector('.home-wrap'); if(wrap) ro.observe(wrap);
+    }
+  }catch(e){}
+})();
 </script>
 </body>
 </html>
