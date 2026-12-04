@@ -1884,7 +1884,7 @@ if('serviceWorker' in navigator){ window.addEventListener('load',function(){ nav
   <div class="lb-card">
     <p class="lb-title">🏆 排行榜</p>
     <div class="lb-nickrow">
-      <input id="lbNick" maxlength="8" placeholder="昵称（1-8位字母/数字）" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="this.value=this.value.replace(/[^A-Za-z0-9]/g,'').slice(0,8)" />
+      <input id="lbNick" maxlength="5" placeholder="昵称（1-5位字母/数字）" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="this.value=this.value.replace(/[^A-Za-z0-9]/g,'').slice(0,5)" />
       <button id="lbSaveNick">保存</button>
     </div>
     <div class="lb-hint" id="lbHint"></div>
@@ -1905,9 +1905,9 @@ if('serviceWorker' in navigator){ window.addEventListener('load',function(){ nav
   function load(){ try{ return JSON.parse(localStorage.getItem(LB_KEY)||'[]'); }catch(e){ return []; } }
   function save(a){ try{ localStorage.setItem(LB_KEY, JSON.stringify(a)); }catch(e){} }
   function nick(){ try{ return localStorage.getItem(NICK_KEY)||''; }catch(e){ return ''; } }
-  const BAD=['fuck','shit','bitch','asshole','dick','porn','sex','nazi','rape','cunt','slut','whore','admin','system','official'];
-  function cleanNick(v){ return String(v||'').replace(/[^A-Za-z0-9]/g,'').slice(0,8); }
-  function validNick(v){ return /^[A-Za-z0-9]{1,8}$/.test(v) && !BAD.some(function(w){ return v.toLowerCase().indexOf(w)>=0; }); }
+  const BAD=['fuck','shit','bitch','asshole','dick','porn','sex','nazi','rape','cunt','slut','whore','admin','system','official','kefu','service','support','guanfang','kf','cs','help','vx','wx','qq','wechat','weixin','addv','jiav','vip','svip','verified'];
+  function cleanNick(v){ return String(v||'').replace(/[^A-Za-z0-9]/g,'').slice(0,5); }
+  function validNick(v){ return /^[A-Za-z0-9]{1,5}$/.test(v) && !BAD.some(function(w){ return v.toLowerCase().indexOf(w)>=0; }); }
   function pad2(n){ return (n<10?'0':'')+n; }
   function fmt(s){ s=s|0; return pad2((s/60)|0)+':'+pad2(s%60); }
   function modeTag(m){ return m==='free'?'自由':(m==='challenge'?'分阶':(m==='growth'?'阶梯':'练习')); }
@@ -1945,8 +1945,8 @@ if('serviceWorker' in navigator){ window.addEventListener('load',function(){ nav
       const inp=document.getElementById('lbNick'); const hint=document.getElementById('lbHint');
       const raw=cleanNick(inp.value);
       inp.value=raw;
-      if(!/^[A-Za-z0-9]{1,8}$/.test(raw)){ if(hint) hint.textContent='昵称只能是 1–8 位英文字母或数字'; return; }
-      if(!validNick(raw)){ if(hint) hint.textContent='昵称包含不允许的词汇'; return; }
+      if(!/^[A-Za-z0-9]{1,5}$/.test(raw)){ if(hint) hint.textContent='昵称只能是 1–5 位英文字母或数字'; return; }
+      if(!validNick(raw)){ if(hint) hint.textContent='该昵称不可用（含违规/客服/加V等词），请更换'; return; }
       try{ localStorage.setItem(NICK_KEY, raw);}catch(e){}
       if(hint) hint.textContent='已保存';
       render();
