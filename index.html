@@ -214,7 +214,7 @@
   }
   .padbtn:active{ transform:scale(.88); }
   .padbtn.done{ opacity:.24; }
-  .padbtn.faded{ opacity:.14; filter:grayscale(1); transform:scale(.9); pointer-events:none; }
+  .padbtn.faded{ opacity:.55; filter:grayscale(.4); transform:scale(.96); }
   .padbtn.uniq{
     color:var(--c,#333);
     box-shadow:0 0 0 3px rgba(78,205,196,.9), 0 8px 22px rgba(78,205,196,.5);
@@ -1261,7 +1261,7 @@ function updatePad(){
   const counts = Array(n+1).fill(0);
   for(let r=0;r<n;r++) for(let c=0;c<n;c++){ const v=state.grid[r][c]; if(v) counts[v]++; }
 
-  // 仅当该格是「所在宫/整行/整列」最后一个空格时, 才高亮唯一答案; 其余不提示
+  // 仅当该格是「所在宫/整行/整列」最后一个空格时，高亮唯一答案；仅作视觉提示，所有数字始终可选
   let uniqueVal = 0;
   const sel = state.selected;
   if(sel && !state.notesMode && state.grid[sel.r][sel.c]===0 && !state.fixed[sel.r][sel.c]){
@@ -1274,7 +1274,17 @@ function updatePad(){
     const r0 = Math.floor(rr/br)*br, c0 = Math.floor(cc/bc)*bc;
     let boxEmpty = 0;
     for(let i=0;i<br;i++) for(let j=0;j<bc;j++) if(state.grid[r0+i][c0+j]===0) boxEmpty++;
-    if(rowEmpty===1 || colEmpty===1 || boxEmpty===1) uniqueVal = state.solution[rr][cc];
+    const missingOf = (vals) => { for(let v=1;v<=n;v++){ if(vals.indexOf(v)<0) return v; } return 0; };
+    if(rowEmpty===1){
+      const vals=[]; for(let j=0;j<n;j++){ if(state.grid[rr][j]) vals.push(state.grid[rr][j]); }
+      uniqueVal = missingOf(vals);
+    } else if(colEmpty===1){
+      const vals=[]; for(let i=0;i<n;i++){ if(state.grid[i][cc]) vals.push(state.grid[i][cc]); }
+      uniqueVal = missingOf(vals);
+    } else if(boxEmpty===1){
+      const vals=[]; for(let i=0;i<br;i++) for(let j=0;j<bc;j++){ const x=state.grid[r0+i][c0+j]; if(x) vals.push(x); }
+      uniqueVal = missingOf(vals);
+    }
   }
 
   for(let i=0;i<pad.children.length;i++){
@@ -1282,7 +1292,7 @@ function updatePad(){
     const btn = pad.children[i];
     btn.classList.toggle('done', counts[v] >= n);
     btn.classList.toggle('uniq', uniqueVal === v);
-    btn.classList.toggle('faded', uniqueVal !== 0 && uniqueVal !== v);
+    btn.classList.remove('faded');
   }
 }
 
