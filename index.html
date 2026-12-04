@@ -15,7 +15,7 @@
 <style>
   :root{
     --bw: min(92vw, 68vh, 760px);
-    --banner: 12px;
+    --banner: 0px;
     --ink:#2A2440;
     --text2:#8A88A3;
     --line:#E7E2F2;
@@ -60,8 +60,8 @@
   .screen{
     position:absolute; inset:0; z-index:1;
     display:none; flex-direction:column;
-    padding-top: calc(env(safe-area-inset-top) + 16px + var(--banner));
-    padding-bottom: calc(env(safe-area-inset-bottom) + 18px + var(--banner));
+    padding-top: calc(env(safe-area-inset-top) + 20px + var(--banner));
+    padding-bottom: calc(env(safe-area-inset-bottom) + 14px + var(--banner));
     padding-left: calc(env(safe-area-inset-left) + 18px);
     padding-right: calc(env(safe-area-inset-right) + 18px);
     overflow-y:auto; -webkit-overflow-scrolling:touch;
@@ -373,7 +373,6 @@
 
   /* ===== 平板竖屏：上下预留 banner 安全区，内容居中 ===== */
   @media (min-width: 700px) and (orientation: portrait){
-    :root{ --banner: 56px; }
     #screen-game{ justify-content:flex-start; }
     #screen-levels{ justify-content:center; }
   }
