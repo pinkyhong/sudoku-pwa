@@ -491,17 +491,6 @@
   .lb-empty{text-align:center;color:#9A96B0;font-size:13px;padding:22px 0;}
   .lb-foot{display:flex;gap:10px;margin-top:14px;}
   .lb-foot button{flex:1;border:none;border-radius:14px;padding:12px;font-weight:800;font-family:inherit;font-size:15px;}
-
-  /* ===== PK 对战 ===== */
-  .pk-banner{margin:0 auto 10px;max-width:420px;width:100%;box-sizing:border-box;background:linear-gradient(135deg,#7A5AE0,#E0568A);color:#fff;font-weight:800;font-size:13.5px;padding:9px 14px;border-radius:14px;text-align:center;box-shadow:0 8px 20px rgba(122,90,224,.25);}
-  .pk-code{width:100%;box-sizing:border-box;border:1px dashed #C9BFF0;border-radius:12px;padding:10px;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#4A4066;background:#FAF8FF;resize:none;line-height:1.5;}
-  .pk-sub{font-size:12px;color:#8B87A0;margin:2px 0 10px;text-align:center;line-height:1.5;}
-  .pk-join{display:flex;gap:8px;margin-top:6px;}
-  .pk-join input{flex:1;border:1px solid #E7E2F2;border-radius:12px;padding:9px 12px;font-size:13px;font-family:inherit;color:#2A2440;min-width:0;}
-  .pk-join button{border:none;border-radius:12px;padding:0 14px;background:#6E4FD0;color:#fff;font-weight:800;font-family:inherit;font-size:13px;}
-  .pk-sec-title{font-size:13px;font-weight:800;color:#6E4FD0;margin:14px 0 6px;}
-  .pk-sharebtns{display:flex;gap:8px;margin-top:10px;}
-  .pk-sharebtns button{flex:1;border:none;border-radius:12px;padding:11px;font-weight:800;font-family:inherit;font-size:14px;}
 </style>
 </head>
 <body>
@@ -608,7 +597,6 @@
       <div class="home-actions">
         <button class="btn btn-primary" id="btnStart">开始练习</button>
         <button class="btn btn-ghost" id="btnRank">🏆 排行榜</button>
-        <button class="btn btn-ghost" id="btnPk">⚔️ PK 对战</button>
         <button class="btn btn-ghost" id="btnTutorial">📖 新手教学</button>
       </div>
     </div>
@@ -665,8 +653,6 @@
         <button class="icon-btn" id="btnSound">🔊</button>
       </div>
 
-      <div class="pk-banner" id="pkBanner" style="display:none"></div>
-
       <div class="board" id="board"></div>
 
       <div class="actions">
@@ -686,13 +672,11 @@
       <div class="win-emoji" id="winEmoji">🎉</div>
       <h2 id="winTitle">练习完成！</h2>
       <div class="sub" id="winSub">你太棒了</div>
-      <div class="sub" id="pkResult" style="display:none;font-weight:800;margin-top:6px"></div>
       <div class="stats">
         <div class="stat"><div class="k">用时</div><div class="v" id="winTime">00:00</div></div>
         <div class="stat"><div class="k" id="winLevelLabel">难度</div><div class="v" id="winLevel">4×4</div></div>
       </div>
       <div class="win-btns">
-        <button class="btn btn-ghost" id="btnSharePk" style="background:linear-gradient(135deg,#7A5AE0,#E0568A);color:#fff;border:none">🔥 发起 PK 挑战</button>
         <button class="btn wb-primary" id="btnNextLevel">下一关 →</button>
         <button class="btn btn-ghost" id="btnReplay">再玩一局</button>
         <button class="btn btn-ghost" id="btnHome">返回首页</button>
@@ -1104,13 +1088,11 @@ function winNext(){
   }
 }
 function winReplay(){
-  if(state.playMode==='pk'){ startGame(); return; }
   if(state.playMode==='challenge') startChallengeLevel(state.chalLevel);
   else if(state.playMode==='growth') startGrowthLevel(state.growthIndex);
   else startGame();
 }
 function winHome(){
-  if(state.playMode==='pk'){ state.playMode='free'; state.pk=null; showScreen('home'); updateBestDisplay(); return; }
   if(state.playMode==='free'){ showScreen('home'); updateBestDisplay(); }
   else openLevels(state.playMode);
 }
@@ -1141,16 +1123,10 @@ function startGame(){
     clues = CLUES[state.size][g.difficulty];
     seed = hashSeed('growth-'+state.growthIndex+'-'+g.size+'-'+g.difficulty);
     levelText = '阶梯练习 第 '+(state.growthIndex+1)+' 组 · '+g.name;
-  } else if(state.playMode === 'pk'){
-    clues = state.pk.clues;
-    seed = (state.pk.seed >>> 0);
-    levelText = '⚔️ PK · 挑战 ' + state.pk.name + ' 的 ' + fmtTime(state.pk.time);
   } else {
     clues = CLUES[state.size][state.difficulty];
     levelText = cfg.name + ' · ' + ({easy:'简单',medium:'中等',hard:'困难'})[state.difficulty];
   }
-  if(seed === null) seed = (Math.random()*4294967296)>>>0;
-  state.seed = seed; state.cluesUsed = clues;
   $('#lvLabel').textContent = levelText;
 
   $('#loader').classList.add('on');
@@ -1169,15 +1145,6 @@ function startGame(){
     showScreen('game');
     render();
     startTimer();
-    (function(){
-      const pb = $('#pkBanner');
-      if(pb){
-        if(state.playMode === 'pk'){
-          pb.style.display = '';
-          pb.textContent = '⚔️ 挑战 ' + state.pk.name + ' 的 ' + fmtTime(state.pk.time) + ' · 比谁更快';
-        } else { pb.style.display = 'none'; pb.textContent = ''; }
-      }
-    })();
     updateHintLabel();
     $('#loader').classList.remove('on');
   }, 60);
@@ -1518,23 +1485,8 @@ function win(){
   const replayBtn = $('#btnReplay');
   const homeBtn = $('#btnHome');
   $('#winTime').textContent = fmtTime(state.elapsed);
-  const shareBtn = $('#btnSharePk'); if(shareBtn) shareBtn.style.display = '';
-  const pkResEl = $('#pkResult'); if(pkResEl){ pkResEl.style.display = 'none'; pkResEl.textContent = ''; }
 
-  if(state.playMode === 'pk'){
-    const pkw = state.elapsed < state.pk.time;
-    const pkt = state.elapsed === state.pk.time;
-    emojiEl.innerHTML = pkw ? '🏆' : '💪';
-    title.textContent = pkw ? 'PK 获胜！' : (pkt ? '打平！' : '惜败，再来一次！');
-    $('#winLevelLabel').textContent = '对手用时';
-    $('#winLevel').textContent = state.pk.name + ' · ' + fmtTime(state.pk.time);
-    subEl.textContent = '你的用时 ' + fmtTime(state.elapsed) + (pkw ? ' 🎉 更快！' : (pkt ? ' 打平' : '，就差一点！'));
-    if(shareBtn) shareBtn.style.display = 'none';
-    nextBtn.style.display = 'none';
-    replayBtn.style.display = '';
-    replayBtn.textContent = '再挑战一次';
-    homeBtn.textContent = '返回首页';
-  } else if(state.playMode === 'challenge'){
+  if(state.playMode === 'challenge'){
     const size = state.size, level = state.chalLevel;
     const cleared = getChalCleared(size);
     if(level > cleared) setChalCleared(size, level);
@@ -1592,7 +1544,7 @@ function win(){
     homeBtn.textContent = '返回首页';
   }
 
-  try{ if(state.playMode!=='pk' && typeof window.lbSubmit==='function') window.lbSubmit(); }catch(e){}
+  try{ if(typeof window.lbSubmit==='function') window.lbSubmit(); }catch(e){}
   showScreen('win');
   launchConfetti();
 }
@@ -1925,111 +1877,6 @@ if('serviceWorker' in navigator){ window.addEventListener('load',function(){ nav
       var wrap=home.querySelector('.home-wrap'); if(wrap) ro.observe(wrap);
     }
   }catch(e){}
-})();
-</script>
-
-<div id="pkModal">
-  <div class="lb-card">
-    <p class="lb-title">⚔️ PK 挑战</p>
-
-    <div class="pk-sec-title">发起挑战</div>
-    <div class="pk-sub">把挑战码或链接发给好友，打开就是同一道题，比谁用时更短</div>
-    <textarea class="pk-code" id="pkCode" rows="3" readonly placeholder="完成一局后自动生成"></textarea>
-    <div class="pk-sharebtns">
-      <button id="pkCopy" style="background:#EFEAF9;color:#6E4FD0">复制挑战码</button>
-      <button id="pkCopyLink" style="background:#6E4FD0;color:#fff">复制链接</button>
-    </div>
-
-    <div class="pk-sec-title">加入好友挑战</div>
-    <div class="pk-join">
-      <input id="pkInput" placeholder="粘贴挑战码或链接" autocomplete="off" autocapitalize="off" spellcheck="false" />
-      <button id="pkJoin">开始挑战</button>
-    </div>
-    <div class="lb-hint" id="pkHint"></div>
-
-    <div class="lb-foot">
-      <button id="pkClose" style="background:#F2EFF8;color:#8B87A0">关闭</button>
-    </div>
-  </div>
-</div>
-<script>
-(function(){
-  function clean(v){ return String(v||'').replace(/[^A-Za-z0-9]/g,'').slice(0,5); }
-  function getNick(){ try{ return clean(localStorage.getItem('sudoku_nick')||'')||'PLAYER'; }catch(e){ return 'PLAYER'; } }
-  function baseUrl(){ try{ return location.href.split('#')[0].split('?')[0]; }catch(e){ return ''; } }
-  function modal(){ return document.getElementById('pkModal'); }
-  function closeModal(){ var m=modal(); if(m) m.classList.remove('on'); }
-
-  window.pkEncode = function(){
-    return ['1', state.n, (state.seed>>>0), (state.cluesUsed||0), Math.max(0, state.elapsed|0), getNick()].join('-');
-  };
-  window.pkDecode = function(code){
-    code = String(code||'').trim();
-    var mm = code.match(/[?&]pk=([^&\s]+)/); if(mm){ code = decodeURIComponent(mm[1]); }
-    var a = code.split('-');
-    if(a.length < 6 || a[0] !== '1') return null;
-    var n=+a[1], seed=(+a[2])>>>0, clues=+a[3], time=+a[4], name=clean(a[5])||'PLAYER';
-    if([4,6,9].indexOf(n)<0 || !(clues>0) || !(time>0)) return null;
-    return {n:n, seed:seed, clues:clues, time:time, name:name};
-  };
-  window.pkStart = function(pk){
-    if(!pk) return;
-    state.size = pk.n;
-    state.playMode = 'pk';
-    state.pk = pk;
-    closeModal();
-    startGame();
-  };
-  window.pkModalOpen = function(prefill){
-    var m=modal(); if(!m) return;
-    var codeEl=document.getElementById('pkCode'), hint=document.getElementById('pkHint');
-    if(hint){ hint.style.color='#8B87A0'; hint.textContent=''; }
-    if(codeEl){ codeEl.value = (prefill !== undefined ? prefill : ''); }
-    if(codeEl && !codeEl.value && hint){ hint.textContent='完成一局后可生成挑战码分享；加入好友请用下方输入框'; }
-    m.classList.add('on');
-  };
-  function copyTxt(txt, hintEl, okMsg){
-    function done(){ if(hintEl){ hintEl.style.color='#2FA36B'; hintEl.textContent=okMsg; } }
-    function fallback(){
-      try{ var ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); done(); }
-      catch(e){ if(hintEl){ hintEl.style.color='#E0568A'; hintEl.textContent='复制失败，请长按手动复制'; } }
-    }
-    try{ if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done, fallback); } else { fallback(); } }
-    catch(e){ fallback(); }
-  }
-  function bind(){
-    var m=modal(); if(!m) return;
-    var btnPk=document.getElementById('btnPk'); if(btnPk) btnPk.addEventListener('click', function(){ window.pkModalOpen(); });
-    var share=document.getElementById('btnSharePk'); if(share) share.addEventListener('click', function(){ window.pkModalOpen(window.pkEncode()); });
-    m.addEventListener('click', function(e){ if(e.target===m) closeModal(); });
-    var close=document.getElementById('pkClose'); if(close) close.addEventListener('click', closeModal);
-    var codeEl=document.getElementById('pkCode'), hint=document.getElementById('pkHint');
-    var cp=document.getElementById('pkCopy');
-    if(cp) cp.addEventListener('click', function(){
-      if(!codeEl.value){ if(hint){ hint.style.color='#E0568A'; hint.textContent='还没有挑战码，请先完成一局'; } return; }
-      copyTxt(codeEl.value, hint, '挑战码已复制');
-    });
-    var cpl=document.getElementById('pkCopyLink');
-    if(cpl) cpl.addEventListener('click', function(){
-      if(!codeEl.value){ if(hint){ hint.style.color='#E0568A'; hint.textContent='还没有挑战码，请先完成一局'; } return; }
-      copyTxt(baseUrl()+'?pk='+codeEl.value, hint, '链接已复制');
-    });
-    var join=document.getElementById('pkJoin');
-    if(join) join.addEventListener('click', function(){
-      var v=document.getElementById('pkInput').value;
-      var pk=window.pkDecode(v);
-      if(!pk){ if(hint){ hint.style.color='#E0568A'; hint.textContent='挑战码无效，请检查后重试'; } return; }
-      window.pkStart(pk);
-    });
-    // 自动从 URL 加入
-    try{
-      var q=(location.search||'')+ (location.hash||'');
-      var mm=q.match(/[?&#]pk=([^&\s]+)/);
-      if(mm){ var pk=window.pkDecode(decodeURIComponent(mm[1])); if(pk){ window.pkStart(pk); } }
-    }catch(e){}
-  }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', bind);
-  else bind();
 })();
 </script>
 
